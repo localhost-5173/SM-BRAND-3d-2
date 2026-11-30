@@ -14,9 +14,17 @@ const apiSecret = process.env.CLOUDINARY_API_SECRET ? String(process.env.CLOUDIN
 
 const isPlaceholder = (val) => !val || val.toLowerCase().startsWith('your_') || val.toLowerCase().includes('placeholder');
 
-const hasCredentials = Boolean(cloudName && apiKey && apiSecret);
-const hasPlaceholders = isPlaceholder(cloudName) || isPlaceholder(apiKey) || isPlaceholder(apiSecret);
-const isConfigured = hasCredentials && !hasPlaceholders;
+const missingVars = [];
+if (!cloudName) missingVars.push('CLOUDINARY_CLOUD_NAME');
+if (!apiKey) missingVars.push('CLOUDINARY_API_KEY');
+if (!apiSecret) missingVars.push('CLOUDINARY_API_SECRET');
+
+const placeholderVars = [];
+if (cloudName && isPlaceholder(cloudName)) placeholderVars.push('CLOUDINARY_CLOUD_NAME');
+if (apiKey && isPlaceholder(apiKey)) placeholderVars.push('CLOUDINARY_API_KEY');
+if (apiSecret && isPlaceholder(apiSecret)) placeholderVars.push('CLOUDINARY_API_SECRET');
+
+const isConfigured = missingVars.length === 0 && placeholderVars.length === 0;
 
 if (isConfigured) {
   cloudinary.config({
@@ -26,10 +34,10 @@ if (isConfigured) {
     secure: true
   });
   logger.info('Cloudinary configured successfully.');
-} else if (hasCredentials && hasPlaceholders) {
-  logger.warn('Cloudinary credentials in backend/.env are placeholder values (CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET). Image uploads will fail until real keys are provided.');
+} else if (placeholderVars.length > 0) {
+  logger.warn(`Cloudinary credentials in backend/.env contain placeholder values: ${placeholderVars.join(', ')}. Image uploads will fail until real keys are provided.`);
 } else {
-  logger.warn('Cloudinary credentials missing or incomplete in environment.');
+  logger.warn(`Cloudinary credentials missing in environment: ${missingVars.join(', ')}.`);
 }
 
 // Expose helper to safely inspect configuration state without exposing secrets

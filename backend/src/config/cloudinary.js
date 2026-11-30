@@ -1,11 +1,24 @@
+const path = require('path');
 const cloudinary = require('cloudinary').v2;
 const logger = require('../utils/logger');
 
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-const apiKey = process.env.CLOUDINARY_API_KEY;
-const apiSecret = process.env.CLOUDINARY_API_SECRET;
+// Defensive fallback: ensure backend/.env is loaded if config is required standalone
+if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY) {
+  require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+}
 
-if (cloudName && apiKey && apiSecret) {
+// Safely sanitize and trim credentials to prevent accidental whitespace/newline issues
+const cloudName = process.env.CLOUDINARY_CLOUD_NAME ? String(process.env.CLOUDINARY_CLOUD_NAME).trim() : '';
+const apiKey = process.env.CLOUDINARY_API_KEY ? String(process.env.CLOUDINARY_API_KEY).trim() : '';
+const apiSecret = process.env.CLOUDINARY_API_SECRET ? String(process.env.CLOUDINARY_API_SECRET).trim() : '';
+
+const isPlaceholder = (val) => !val || val.toLowerCase().startsWith('your_') || val.toLowerCase().includes('placeholder');
+
+const hasCredentials = Boolean(cloudName && apiKey && apiSecret);
+const hasPlaceholders = isPlaceholder(cloudName) || isPlaceholder(apiKey) || isPlaceholder(apiSecret);
+const isConfigured = hasCredentials && !hasPlaceholders;
+
+if (isConfigured) {
   cloudinary.config({
     cloud_name: cloudName,
     api_key: apiKey,
@@ -13,8 +26,13 @@ if (cloudName && apiKey && apiSecret) {
     secure: true
   });
   logger.info('Cloudinary configured successfully.');
+} else if (hasCredentials && hasPlaceholders) {
+  logger.warn('Cloudinary credentials in backend/.env are placeholder values (CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET). Image uploads will fail until real keys are provided.');
 } else {
   logger.warn('Cloudinary credentials missing or incomplete in environment.');
 }
+
+// Expose helper to safely inspect configuration state without exposing secrets
+cloudinary.isConfigured = () => isConfigured;
 
 module.exports = cloudinary;

@@ -1,5 +1,6 @@
 const cloudinary = require('../config/cloudinary');
 const { validateImageSignature } = require('../middleware/upload');
+const logger = require('../utils/logger');
 const path = require('path');
 
 /**
@@ -29,6 +30,17 @@ async function uploadImage(req, res, next) {
       });
     }
 
+    // Check if Cloudinary service is properly configured with real credentials
+    if (typeof cloudinary.isConfigured === 'function' && !cloudinary.isConfigured()) {
+      return res.status(503).json({
+        success: false,
+        error: {
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'Cloudinary image service is not configured. Please supply valid credentials (CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET) in backend/.env'
+        }
+      });
+    }
+
     // Sanitize filename
     const parsedName = path.parse(req.file.originalname).name;
     const cleanBase = parsedName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').slice(0, 40);
@@ -43,7 +55,14 @@ async function uploadImage(req, res, next) {
       },
       (error, result) => {
         if (error) {
-          return next(error);
+          logger.error(`Cloudinary upload failed: ${error.message} (http_code: ${error.http_code || 500})`);
+          return res.status(error.http_code === 401 ? 502 : 500).json({
+            success: false,
+            error: {
+              code: error.http_code === 401 ? 'UPSTREAM_AUTH_ERROR' : 'UPLOAD_FAILED',
+              message: `Image upload provider rejected request: ${error.message}`
+            }
+          });
         }
 
         return res.status(201).json({

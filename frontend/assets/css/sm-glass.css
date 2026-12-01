@@ -1,0 +1,374 @@
+/* ============================================================
+   SM BRAND — Liquid Glass Layer (Loaded after sm.css)
+   Monochrome translucent surfaces with cursor light refraction
+   ============================================================ */
+
+/* ---------- Full-Width Top Navigation Bar (Glass, Not Pill) ---------- */
+.header {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.045)),
+    rgba(10, 10, 11, 0.58);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+.header > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Mobile Full-Screen Drawer ---------- */
+.mobile-menu {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.04)),
+    rgba(10, 10, 11, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Primary Glass Card Surfaces ---------- */
+.showcase-card,
+.module-card,
+.stats,
+.step,
+.finder,
+.result,
+.quote,
+.cta-box,
+.hero-3d-wrapper,
+#homeProducts .pcard,
+.pcard {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.045));
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    inset 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* Ensure card content sits cleanly above the z-index: 0 cursor highlight */
+.showcase-card > *,
+.module-card > *,
+.stats > *,
+.step > *,
+.finder > *,
+.result > *,
+.quote > *,
+.cta-box > *,
+.hero-3d-wrapper > :not(.pedestal-tag),
+#homeProducts .pcard > *,
+.pcard > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-3d-wrapper > .pedestal-tag {
+  z-index: 2;
+}
+
+/* Soft internal radial illumination behind the 3D machine (contained inside card only) */
+.hero-3d-wrapper {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.055) 36%, rgba(255, 255, 255, 0.015) 62%, transparent 78%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.045));
+}
+
+/* Keep .stats cells translucent so background dots and cursor highlight show through */
+.stat {
+  background: transparent;
+  box-shadow: -1px -1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.stat:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Hover border polish & active timeline step */
+.showcase-card:hover,
+.module-card:hover,
+.quote:hover,
+#homeProducts .pcard:hover,
+.pcard:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    inset 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.step.active {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06));
+}
+
+/* ---------- Cursor-Following White Radial Highlight (Above card BG, below content) ---------- */
+.header::after,
+.showcase-card::after,
+.module-card::after,
+.stats::after,
+.step::after,
+.finder::after,
+.result::after,
+.quote::after,
+.cta-box::after,
+.hero-3d-wrapper::after,
+#homeProducts .pcard::after,
+.pcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, -999px) var(--my, -999px),
+    rgba(255, 255, 255, 0.12),
+    transparent 70%
+  );
+}
+
+.header:hover::after,
+.showcase-card:hover::after,
+.module-card:hover::after,
+.stats:hover::after,
+.step:hover::after,
+.finder:hover::after,
+.result:hover::after,
+.quote:hover::after,
+.cta-box:hover::after,
+.hero-3d-wrapper:hover::after,
+#homeProducts .pcard:hover::after,
+.pcard:hover::after {
+  opacity: 1;
+}
+
+/* ---------- Small Elements: Lighter Glass (12px Blur + Translucent Border) ---------- */
+.spec-pill {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.pedestal-tag {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)),
+    rgba(10, 10, 11, 0.48);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #d4d4d8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.btn-ghost {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.btn-ghost:hover {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #f4f4f5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.wa {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)),
+    rgba(16, 17, 19, 0.56);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f4f4f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.wa:hover {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05)),
+    rgba(16, 17, 19, 0.65);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+/* ---------- Performance: Reduce Blur Under 768px ---------- */
+@media (max-width: 767.98px) {
+  .header,
+  .mobile-menu,
+  .showcase-card,
+  .module-card,
+  .stats,
+  .step,
+  .finder,
+  .result,
+  .quote,
+  .cta-box,
+  .hero-3d-wrapper,
+  #homeProducts .pcard,
+  .pcard,
+  .spec-pill,
+  .pedestal-tag,
+  .btn-ghost,
+  .wa {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+}
+
+/* ---------- Fallback when backdrop-filter is unsupported ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header,
+  .mobile-menu {
+    background: #0a0a0b;
+  }
+
+  .showcase-card,
+  .module-card,
+  .stats,
+  .step,
+  .finder,
+  .result,
+  .quote,
+  .cta-box,
+  .hero-3d-wrapper,
+  #homeProducts .pcard,
+  .pcard {
+    background: rgba(17, 17, 19, 0.94);
+  }
+
+  .spec-pill,
+  .pedestal-tag,
+  .btn-ghost,
+  .wa {
+    background: #161618;
+  }
+
+  .header::after,
+  .showcase-card::after,
+  .module-card::after,
+  .stats::after,
+  .step::after,
+  .finder::after,
+  .result::after,
+  .quote::after,
+  .cta-box::after,
+  .hero-3d-wrapper::after,
+  #homeProducts .pcard::after,
+  .pcard::after {
+    display: none;
+  }
+}
+
+/* ---------- Accessibility: Reduced Transparency ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  .header,
+  .mobile-menu {
+    background: #0a0a0b;
+    border-bottom-color: #26262a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .showcase-card,
+  .module-card,
+  .stats,
+  .step,
+  .step.active,
+  .finder,
+  .result,
+  .quote,
+  .cta-box,
+  .hero-3d-wrapper,
+  #homeProducts .pcard,
+  .pcard {
+    background: #111113;
+    border-color: #26262a;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .stat {
+    background: #111113;
+    box-shadow: none;
+  }
+
+  .stats {
+    background: #26262a;
+  }
+
+  .spec-pill,
+  .pedestal-tag,
+  .btn-ghost {
+    background: #111113;
+    border-color: #323238;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .wa {
+    background: #161618;
+    border-color: #323238;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .header::after,
+  .showcase-card::after,
+  .module-card::after,
+  .stats::after,
+  .step::after,
+  .finder::after,
+  .result::after,
+  .quote::after,
+  .cta-box::after,
+  .hero-3d-wrapper::after,
+  #homeProducts .pcard::after,
+  .pcard::after {
+    display: none;
+  }
+}
+
+/* ---------- Accessibility: Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .header::after,
+  .showcase-card::after,
+  .module-card::after,
+  .stats::after,
+  .step::after,
+  .finder::after,
+  .result::after,
+  .quote::after,
+  .cta-box::after,
+  .hero-3d-wrapper::after,
+  #homeProducts .pcard::after,
+  .pcard::after {
+    display: none;
+    transition: none;
+  }
+}

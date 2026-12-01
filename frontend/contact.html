@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/sm.css">
+<link rel="stylesheet" href="assets/css/sm-glass.css">
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -218,5 +219,20 @@
 <script src="assets/js/sm-config.js"></script>
 <script src="assets/js/sm-data.js"></script>
 <script src="assets/js/sm.js"></script>
+<script>
+(function(){
+  if (window.matchMedia && (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(pointer: coarse)').matches)) return;
+  var sel = '.header, .showcase-card, .module-card, .stats, .step, .finder, .result, .quote, .cta-box, .hero-3d-wrapper, .pcard';
+  document.addEventListener('pointermove', function(e){
+    var el = e.target && e.target.closest ? e.target.closest(sel) : null;
+    while (el) {
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      el = el.parentElement ? el.parentElement.closest(sel) : null;
+    }
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>

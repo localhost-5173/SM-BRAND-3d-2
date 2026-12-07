@@ -32,6 +32,12 @@
       position: relative;
     }
 
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 32px 22px;
+      }
+    }
+
     .login-header {
       text-align: center;
       margin-bottom: 28px;
@@ -70,7 +76,16 @@
       margin-bottom: 18px;
     }
 
-    .form-group label {
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .label-row label,
+    .form-group > label {
       display: block;
       font-size: 12.5px;
       font-weight: 700;
@@ -78,6 +93,32 @@
       letter-spacing: 0.05em;
       color: var(--muted);
       margin-bottom: 8px;
+    }
+
+    .label-row label {
+      margin-bottom: 0;
+    }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.18s ease;
+    }
+
+    .text-link-btn:hover:not(:disabled) {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .text-link-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .form-control {
@@ -99,6 +140,22 @@
       box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
     }
 
+    .otp-input {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.32em;
+      padding-left: calc(16px + 0.32em);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 7px;
+      line-height: 1.45;
+    }
+
     .btn-submit {
       width: 100%;
       padding: 14px;
@@ -111,6 +168,11 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .error-banner {
@@ -131,10 +193,51 @@
       animation: shake 0.4s ease-in-out;
     }
 
+    .success-banner {
+      display: none;
+      background: rgba(62, 207, 90, 0.12);
+      border: 1px solid rgba(62, 207, 90, 0.32);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      color: var(--green);
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .success-banner.visible {
+      display: block;
+    }
+
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20%, 60% { transform: translateX(-6px); }
       40%, 80% { transform: translateX(6px); }
+    }
+
+    .auth-view {
+      display: none;
+    }
+
+    .auth-view.active {
+      display: block;
+    }
+
+    .form-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .form-actions-center {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
     }
 
     .login-footer {
@@ -156,20 +259,25 @@
     <div class="login-card" id="loginCard">
       <div class="login-header">
         <div class="brand-mark">SM</div>
-        <h1 class="login-title">Admin Portal</h1>
-        <p class="login-subtitle">Sign in to manage catalog, leads &amp; coordinates</p>
+        <h1 class="login-title" id="cardTitle">Admin Portal</h1>
+        <p class="login-subtitle" id="cardSubtitle">Sign in to manage catalog, leads &amp; coordinates</p>
       </div>
 
       <div class="error-banner" id="loginError" role="alert"></div>
+      <div class="success-banner" id="loginSuccess" role="status"></div>
 
-      <form id="loginForm" novalidate>
+      <!-- Screen 1: Sign In -->
+      <form id="loginForm" class="auth-view active" novalidate>
         <div class="form-group">
           <label for="email">Administrator Email</label>
           <input class="form-control" type="email" id="email" name="email" autocomplete="email" placeholder="admin@smbrand.pk" required autofocus>
         </div>
 
         <div class="form-group">
-          <label for="password">Password</label>
+          <div class="label-row">
+            <label for="password">Password</label>
+            <button type="button" class="text-link-btn" id="forgotPasswordLink">Forgot password?</button>
+          </div>
           <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" placeholder="••••••••••••" required>
         </div>
 
@@ -177,6 +285,66 @@
           <span>Sign In to Dashboard</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
+      </form>
+
+      <!-- Screen 2: Forgot Password Email Entry -->
+      <form id="forgotForm" class="auth-view" novalidate>
+        <div class="form-group">
+          <label for="forgotEmail">Administrator Email</label>
+          <input class="form-control" type="email" id="forgotEmail" name="forgotEmail" autocomplete="email" placeholder="admin@smbrand.pk" required>
+          <div class="field-hint">Enter your administrator email address. A 6-digit verification code will be sent if the account exists.</div>
+        </div>
+
+        <button class="btn btn-primary btn-submit" type="submit" id="forgotSubmitBtn">
+          <span>Send Verification Code</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="form-actions-center">
+          <button type="button" class="text-link-btn" data-back-login>&larr; Back to Sign In</button>
+        </div>
+      </form>
+
+      <!-- Screen 3: OTP Verification -->
+      <form id="otpForm" class="auth-view" novalidate>
+        <div class="form-group">
+          <label for="otpInput">6-Digit Verification Code</label>
+          <input class="form-control otp-input" type="text" id="otpInput" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+          <div class="field-hint" id="otpHint">Enter the 6-digit code sent to your email. Expires in 10 minutes.</div>
+        </div>
+
+        <button class="btn btn-primary btn-submit" type="submit" id="otpSubmitBtn">
+          <span>Verify Code</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="form-actions-row">
+          <button type="button" class="text-link-btn" id="resendOtpBtn">Resend Code</button>
+          <button type="button" class="text-link-btn" data-back-login>&larr; Back to Sign In</button>
+        </div>
+      </form>
+
+      <!-- Screen 4: New Password -->
+      <form id="resetForm" class="auth-view" novalidate>
+        <div class="form-group">
+          <label for="newPassword">New Password</label>
+          <input class="form-control" type="password" id="newPassword" name="newPassword" autocomplete="new-password" placeholder="••••••••••••" required>
+          <div class="field-hint">Minimum 10 characters with uppercase, lowercase, number, and symbol.</div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm New Password</label>
+          <input class="form-control" type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" placeholder="••••••••••••" required>
+        </div>
+
+        <button class="btn btn-primary btn-submit" type="submit" id="resetSubmitBtn">
+          <span>Update Password</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="form-actions-center">
+          <button type="button" class="text-link-btn" data-back-login>&larr; Back to Sign In</button>
+        </div>
       </form>
     </div>
 
@@ -198,25 +366,172 @@
         })
         .catch(function () {});
 
-      var form = document.getElementById('loginForm');
+      var cardTitle = document.getElementById('cardTitle');
+      var cardSubtitle = document.getElementById('cardSubtitle');
+      var errorBox = document.getElementById('loginError');
+      var successBox = document.getElementById('loginSuccess');
+
+      var loginForm = document.getElementById('loginForm');
+      var forgotForm = document.getElementById('forgotForm');
+      var otpForm = document.getElementById('otpForm');
+      var resetForm = document.getElementById('resetForm');
+
       var emailInput = document.getElementById('email');
       var passInput = document.getElementById('password');
-      var errorBox = document.getElementById('loginError');
       var submitBtn = document.getElementById('submitBtn');
 
+      var forgotEmailInput = document.getElementById('forgotEmail');
+      var forgotSubmitBtn = document.getElementById('forgotSubmitBtn');
+
+      var otpInput = document.getElementById('otpInput');
+      var otpSubmitBtn = document.getElementById('otpSubmitBtn');
+      var resendOtpBtn = document.getElementById('resendOtpBtn');
+
+      var newPassInput = document.getElementById('newPassword');
+      var confirmPassInput = document.getElementById('confirmPassword');
+      var resetSubmitBtn = document.getElementById('resetSubmitBtn');
+
+      // Ephemeral recovery state held in memory only
+      var recovery = {
+        email: '',
+        resetToken: '',
+        cooldownTimer: null,
+        cooldownRemaining: 0
+      };
+
+      var views = {
+        login: {
+          el: loginForm,
+          title: 'Admin Portal',
+          subtitle: 'Sign in to manage catalog, leads & coordinates'
+        },
+        forgot: {
+          el: forgotForm,
+          title: 'Password Recovery',
+          subtitle: 'Verify your administrator identity via email'
+        },
+        otp: {
+          el: otpForm,
+          title: 'Enter Verification Code',
+          subtitle: 'Check your Gmail inbox for your 6-digit code'
+        },
+        reset: {
+          el: resetForm,
+          title: 'Set New Password',
+          subtitle: 'Choose a strong password to secure your account'
+        }
+      };
+
+      function clearBanners() {
+        errorBox.classList.remove('visible');
+        errorBox.textContent = '';
+        successBox.classList.remove('visible');
+        successBox.textContent = '';
+      }
+
       function showError(msg) {
+        successBox.classList.remove('visible');
         errorBox.textContent = msg;
         errorBox.classList.remove('visible');
-        void errorBox.offsetWidth; // Trigger reflow for animation
+        void errorBox.offsetWidth;
         errorBox.classList.add('visible');
       }
 
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
+      function showSuccess(msg) {
         errorBox.classList.remove('visible');
+        successBox.textContent = msg;
+        successBox.classList.add('visible');
+      }
+
+      function switchView(name, keepSuccess) {
+        if (!keepSuccess) clearBanners();
+        else {
+          errorBox.classList.remove('visible');
+          errorBox.textContent = '';
+        }
+
+        Object.keys(views).forEach(function (k) {
+          views[k].el.classList.toggle('active', k === name);
+        });
+
+        cardTitle.textContent = views[name].title;
+        cardSubtitle.textContent = views[name].subtitle;
+      }
+
+      function setBtnLoading(btn, isLoading, loadingText, defaultText) {
+        btn.disabled = isLoading;
+        var span = btn.querySelector('span');
+        if (span) span.textContent = isLoading ? loadingText : defaultText;
+      }
+
+      function startResendCooldown(seconds) {
+        if (recovery.cooldownTimer) {
+          clearInterval(recovery.cooldownTimer);
+          recovery.cooldownTimer = null;
+        }
+        recovery.cooldownRemaining = seconds || 60;
+        updateResendButton();
+
+        recovery.cooldownTimer = setInterval(function () {
+          recovery.cooldownRemaining -= 1;
+          if (recovery.cooldownRemaining <= 0) {
+            clearInterval(recovery.cooldownTimer);
+            recovery.cooldownTimer = null;
+            recovery.cooldownRemaining = 0;
+          }
+          updateResendButton();
+        }, 1000);
+      }
+
+      function updateResendButton() {
+        if (recovery.cooldownRemaining > 0) {
+          resendOtpBtn.disabled = true;
+          resendOtpBtn.textContent = 'Resend in ' + recovery.cooldownRemaining + 's';
+        } else {
+          resendOtpBtn.disabled = false;
+          resendOtpBtn.textContent = 'Resend Code';
+        }
+      }
+
+      function postJson(url, payload) {
+        return fetch(url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return { status: res.status, ok: res.ok, data: data };
+          });
+        });
+      }
+
+      // Navigation handlers
+      document.getElementById('forgotPasswordLink').addEventListener('click', function () {
+        var prefill = (emailInput.value || '').trim();
+        if (prefill) forgotEmailInput.value = prefill;
+        switchView('forgot');
+        forgotEmailInput.focus();
+      });
+
+      document.querySelectorAll('[data-back-login]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          recovery.resetToken = '';
+          otpInput.value = '';
+          newPassInput.value = '';
+          confirmPassInput.value = '';
+          switchView('login');
+          emailInput.focus();
+        });
+      });
+
+      // Screen 1: Sign In Submit
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearBanners();
 
         var email = (emailInput.value || '').trim();
-        var password = (passInput.value || '').trim();
+        var password = passInput.value || '';
 
         if (!email) {
           showError('Please enter your administrator email.');
@@ -224,42 +539,203 @@
           return;
         }
 
-        if (!password) {
+        if (!password.trim()) {
           showError('Please enter your password.');
           passInput.focus();
           return;
         }
 
-        submitBtn.disabled = true;
-        submitBtn.querySelector('span').textContent = 'Signing in...';
+        setBtnLoading(submitBtn, true, 'Signing in...', 'Sign In to Dashboard');
 
-        fetch('/api/auth/login', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ email: email, password: password })
-        })
-          .then(function (res) {
-            return res.json().then(function (data) {
-              return { status: res.status, ok: res.ok, data: data };
-            });
-          })
+        postJson('/api/auth/login', { email: email, password: password })
           .then(function (result) {
             if (result.ok && result.data && result.data.success) {
               window.location.replace('/admin/#overview');
-            } else {
-              var msg = (result.data && result.data.error && result.data.error.message) || 'Invalid email or password.';
-              showError(msg);
-              submitBtn.disabled = false;
-              submitBtn.querySelector('span').textContent = 'Sign In to Dashboard';
+              return;
             }
+            var msg = (result.data && result.data.error && result.data.error.message) || 'Invalid email or password.';
+            showError(msg);
+            setBtnLoading(submitBtn, false, 'Signing in...', 'Sign In to Dashboard');
           })
-          .catch(function (err) {
-            showError('Network error connecting to server. Please try again.');
-            submitBtn.disabled = false;
-            submitBtn.querySelector('span').textContent = 'Sign In to Dashboard';
+          .catch(function () {
+            showError('Unable to reach server. Please check your connection and try again.');
+            setBtnLoading(submitBtn, false, 'Signing in...', 'Sign In to Dashboard');
+          });
+      });
+
+      // Screen 2: Forgot Password Submit
+      forgotForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearBanners();
+
+        var email = (forgotEmailInput.value || '').trim();
+        if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+          showError('Please enter a valid administrator email address.');
+          forgotEmailInput.focus();
+          return;
+        }
+
+        setBtnLoading(forgotSubmitBtn, true, 'Sending code...', 'Send Verification Code');
+
+        postJson('/api/auth/forgot-password', { email: email })
+          .then(function (result) {
+            setBtnLoading(forgotSubmitBtn, false, 'Sending code...', 'Send Verification Code');
+
+            if (result.ok && result.data && result.data.success) {
+              recovery.email = email;
+              recovery.resetToken = '';
+              otpInput.value = '';
+              switchView('otp', true);
+              showSuccess((result.data.data && result.data.data.message) || 'If an account exists, a 6-digit code has been sent.');
+              startResendCooldown(60);
+              otpInput.focus();
+              return;
+            }
+
+            if (result.status === 429 && result.data && result.data.error && result.data.error.code === 'COOLDOWN_ACTIVE') {
+              recovery.email = email;
+              switchView('otp');
+              startResendCooldown(result.data.error.retryAfter || 60);
+              showError(result.data.error.message || 'Please wait before requesting another code.');
+              return;
+            }
+
+            var msg = (result.data && result.data.error && result.data.error.message) || 'Unable to process recovery request. Please try again.';
+            showError(msg);
+          })
+          .catch(function () {
+            setBtnLoading(forgotSubmitBtn, false, 'Sending code...', 'Send Verification Code');
+            showError('Unable to reach server. Please try again.');
+          });
+      });
+
+      // Sanitize OTP input to digits only
+      otpInput.addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      });
+
+      // Screen 3: OTP Verify Submit
+      otpForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearBanners();
+
+        var otp = (otpInput.value || '').trim();
+        if (!/^\d{6}$/.test(otp)) {
+          showError('Please enter the 6-digit verification code.');
+          otpInput.focus();
+          return;
+        }
+
+        setBtnLoading(otpSubmitBtn, true, 'Verifying...', 'Verify Code');
+
+        postJson('/api/auth/verify-reset-otp', { email: recovery.email, otp: otp })
+          .then(function (result) {
+            setBtnLoading(otpSubmitBtn, false, 'Verifying...', 'Verify Code');
+
+            if (result.ok && result.data && result.data.success && result.data.data && result.data.data.resetToken) {
+              recovery.resetToken = result.data.data.resetToken;
+              newPassInput.value = '';
+              confirmPassInput.value = '';
+              switchView('reset', true);
+              showSuccess('Code verified. Set your new password below.');
+              newPassInput.focus();
+              return;
+            }
+
+            var msg = (result.data && result.data.error && result.data.error.message) || 'Invalid or expired verification code.';
+            showError(msg);
+          })
+          .catch(function () {
+            setBtnLoading(otpSubmitBtn, false, 'Verifying...', 'Verify Code');
+            showError('Unable to reach server. Please try again.');
+          });
+      });
+
+      // Resend OTP button
+      resendOtpBtn.addEventListener('click', function () {
+        if (resendOtpBtn.disabled || !recovery.email) return;
+        clearBanners();
+        resendOtpBtn.disabled = true;
+        resendOtpBtn.textContent = 'Sending...';
+
+        postJson('/api/auth/forgot-password', { email: recovery.email })
+          .then(function (result) {
+            if (result.ok && result.data && result.data.success) {
+              otpInput.value = '';
+              showSuccess('A new 6-digit verification code has been dispatched if the account exists.');
+              startResendCooldown(60);
+              otpInput.focus();
+              return;
+            }
+
+            if (result.status === 429 && result.data && result.data.error && result.data.error.retryAfter) {
+              startResendCooldown(result.data.error.retryAfter);
+            } else {
+              updateResendButton();
+            }
+            var msg = (result.data && result.data.error && result.data.error.message) || 'Unable to resend code right now.';
+            showError(msg);
+          })
+          .catch(function () {
+            updateResendButton();
+            showError('Unable to reach server. Please try again.');
+          });
+      });
+
+      // Screen 4: Reset Password Submit
+      resetForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearBanners();
+
+        var newPassword = newPassInput.value || '';
+        var confirmPassword = confirmPassInput.value || '';
+
+        if (newPassword.length < 10) {
+          showError('Password must be at least 10 characters long.');
+          newPassInput.focus();
+          return;
+        }
+        if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/\d/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+          showError('Password must include uppercase, lowercase, a number, and a symbol.');
+          newPassInput.focus();
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          showError('Passwords do not match.');
+          confirmPassInput.focus();
+          return;
+        }
+
+        setBtnLoading(resetSubmitBtn, true, 'Updating password...', 'Update Password');
+
+        postJson('/api/auth/reset-password', {
+          email: recovery.email,
+          resetToken: recovery.resetToken,
+          newPassword: newPassword
+        })
+          .then(function (result) {
+            setBtnLoading(resetSubmitBtn, false, 'Updating password...', 'Update Password');
+
+            if (result.ok && result.data && result.data.success) {
+              var savedEmail = recovery.email;
+              recovery.resetToken = '';
+              otpInput.value = '';
+              newPassInput.value = '';
+              confirmPassInput.value = '';
+              emailInput.value = savedEmail;
+              passInput.value = '';
+              switchView('login', true);
+              showSuccess((result.data.data && result.data.data.message) || 'Password updated successfully. Please sign in.');
+              passInput.focus();
+              return;
+            }
+
+            var msg = (result.data && result.data.error && result.data.error.message) || 'Unable to update password. Please start recovery again.';
+            showError(msg);
+          })
+          .catch(function () {
+            setBtnLoading(resetSubmitBtn, false, 'Updating password...', 'Update Password');
+            showError('Unable to reach server. Please try again.');
           });
       });
     })();

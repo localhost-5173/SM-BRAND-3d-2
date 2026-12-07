@@ -29,6 +29,20 @@ const AdminUserSchema = new mongoose.Schema(
     },
     last_login: {
       type: Date
+    },
+    failed_login_attempts: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    lock_until: {
+      type: Date,
+      default: null
+    },
+    token_version: {
+      type: Number,
+      default: 0,
+      min: 0
     }
   },
   {
@@ -38,6 +52,10 @@ const AdminUserSchema = new mongoose.Schema(
 
 AdminUserSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password_hash);
+};
+
+AdminUserSchema.methods.isLocked = function () {
+  return Boolean(this.lock_until && this.lock_until.getTime() > Date.now());
 };
 
 module.exports = mongoose.model('AdminUser', AdminUserSchema);

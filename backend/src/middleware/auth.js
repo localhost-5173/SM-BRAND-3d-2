@@ -33,6 +33,19 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    // Verify JWT token version to ensure password resets revoke all prior sessions
+    const userVersion = typeof user.token_version === 'number' ? user.token_version : 0;
+    const tokenVersion = typeof decoded.tv === 'number' ? decoded.tv : 0;
+    if (tokenVersion !== userVersion) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Session is no longer valid. Please sign in again.'
+        }
+      });
+    }
+
     req.user = user;
     next();
   } catch (err) {

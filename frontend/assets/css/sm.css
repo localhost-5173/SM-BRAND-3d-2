@@ -1639,8 +1639,8 @@ table.compare tbody tr:hover {
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.025);
   box-shadow: none;
-  position: sticky;
-  top: 90px;
+  position: relative;
+  top: auto;
 }
 
 .pd-img .plate {

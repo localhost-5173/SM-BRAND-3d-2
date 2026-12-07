@@ -5,7 +5,13 @@ const productController = require('../controllers/productController');
 const spareController = require('../controllers/spareController');
 const settingsController = require('../controllers/settingsController');
 const leadController = require('../controllers/leadController');
+const mongoSanitize = require('../middleware/mongoSanitize');
 const { leadLimiter } = require('../middleware/rateLimiter');
+
+// Public JSON payloads are small (contact/lead form): cap bodies at 20 KB, then
+// sanitize NoSQL operators out of the parsed body/query (F-06).
+router.use(express.json({ limit: '20kb' }));
+router.use(mongoSanitize);
 
 // Health Check
 router.get('/health', (req, res) => {

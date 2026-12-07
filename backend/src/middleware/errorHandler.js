@@ -35,6 +35,17 @@ function errorHandler(err, req, res, next) {
     });
   }
 
+  // 2b. JSON body larger than the limit configured for this endpoint group
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({
+      success: false,
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body exceeds the maximum allowed size for this endpoint.'
+      }
+    });
+  }
+
   // 3. Mongoose Schema Validation Errors
   if (err.name === 'ValidationError') {
     const details = Object.keys(err.errors).map(field => ({

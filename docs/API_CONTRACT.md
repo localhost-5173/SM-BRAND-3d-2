@@ -293,8 +293,11 @@ Health check endpoint for container uptime monitoring and deployment smoke testi
 ```
 
 ### 4.2. `POST /api/auth/logout`
-- **Auth Required:** Yes
-- **Success Response (`200 OK`):** Clears `token` cookie.
+- **Auth Required:** Yes (valid session required for revocation).
+- **CSRF:** Origin/Referer check applies; a blocked cross-origin request neither revokes nor clears the cookie.
+- **Effect:** Increments the admin account's `token_version`, which revokes **all** JWT sessions belonging to that admin (every issued token, not just the one presented), then clears the `token` cookie.
+- **Stale token:** The `token` cookie is still cleared when the presented token is expired or already revoked; the request itself returns `401 UNAUTHORIZED` and no revocation is written.
+- **Success Response (`200 OK`):** Revokes all sessions for the admin and clears the `token` cookie.
 ```json
 {
   "success": true,

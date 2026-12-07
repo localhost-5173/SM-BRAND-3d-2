@@ -1,5 +1,25 @@
 const rateLimit = require('express-rate-limit');
 
+// Broad abuse limiter mounted before any body parser (see server.js).
+// Deliberately generous: it only exists so a client cannot stream unbounded request
+// bodies or hammer the API; the route-specific limiters below stay authoritative.
+const globalLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.set('Retry-After', '60');
+    res.status(429).json({
+      success: false,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Too many requests from this IP. Please wait a minute before trying again.'
+      }
+    });
+  }
+});
+
 // Rate limiter for lead submissions: 10 submissions per 15 minutes per IP
 const leadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -73,6 +93,7 @@ const otpVerifyLimiter = rateLimit({
 });
 
 module.exports = {
+  globalLimiter,
   leadLimiter,
   authLimiter,
   forgotPasswordLimiter,

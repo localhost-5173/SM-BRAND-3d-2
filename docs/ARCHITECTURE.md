@@ -164,7 +164,7 @@ The backend requires the following configuration keys declared in `.env`:
 | `NODE_ENV` | Yes | `development` | Environment mode (`development` or `production`) |
 | `MONGODB_URI` | Yes | — | MongoDB Atlas connection string |
 | `JWT_SECRET` | Yes | — | High-entropy cryptographic string for signing session JWT tokens |
-| `JWT_EXPIRES_IN` | No | `7d` | Token lifetime (e.g. `7d`, `24h`) |
+| `JWT_EXPIRES_IN` | No | `1h` | Token lifetime (e.g. `1h`, `24h`); tokens are also revocable server-side via `token_version` |
 | `CLOUDINARY_CLOUD_NAME`| Yes | — | Cloudinary account identifier |
 | `CLOUDINARY_API_KEY` | Yes | — | Cloudinary public API key |
 | `CLOUDINARY_API_SECRET` | Yes | — | Cloudinary secret API key |

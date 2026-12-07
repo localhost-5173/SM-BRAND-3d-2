@@ -6,7 +6,7 @@ const helmet = require('helmet');
 
 const connectDB = require('./src/config/db');
 const logger = require('./src/utils/logger');
-const mongoSanitize = require('./src/middleware/mongoSanitize');
+const { globalLimiter } = require('./src/middleware/rateLimiter');
 const errorHandler = require('./src/middleware/errorHandler');
 
 const publicRoutes = require('./src/routes/publicRoutes');
@@ -30,13 +30,14 @@ app.use(
   })
 );
 
-// 3. Body parsing & cookie middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(cookieParser());
+// 3. Global API abuse limiter — mounted before any body parser so oversized or
+//    abusive payloads are rejected without being read into memory. Scoped to /api
+//    so static site assets (images, vendor JS, 3D models) never count against it.
+app.use('/api', globalLimiter);
 
-// 4. NoSQL injection attack mitigation (strips $ and . from query, params, body)
-app.use(mongoSanitize);
+// 4. Cookie parsing. Body parsing + NoSQL sanitization are mounted per-router
+//    (see src/routes/*) so each endpoint group gets a size limit suited to its payload.
+app.use(cookieParser());
 
 // 5. Strict Whitelist: Only explicitly allowed public paths may be served over HTTP
 const ALLOWED_ROOT_PATHS = new Set([

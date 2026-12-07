@@ -27,7 +27,7 @@ PORT=5000
 NODE_ENV=development
 MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.abcde.mongodb.net/sm_brand?retryWrites=true&w=majority
 JWT_SECRET=your_super_secret_cryptographic_random_string_32_chars_min
-JWT_EXPIRES_IN=7d
+JWT_EXPIRES_IN=1h
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
@@ -96,7 +96,7 @@ Once running:
 | `GET` | `/api/settings` | Public | Global WhatsApp numbers, depot addresses, and operating hours |
 | `POST` | `/api/leads` | Public | Submit quotation inquiry (rate-limited) |
 | `POST` | `/api/auth/login` | Public | Admin login (rate-limited, returns HttpOnly cookie) |
-| `POST` | `/api/auth/logout` | Admin | Clear session cookie |
+| `POST` | `/api/auth/logout` | Admin | Revoke all sessions for the admin (increments `token_version`) and clear the session cookie |
 | `GET` | `/api/auth/me` | Admin | Retrieve authenticated user payload |
 | `GET` | `/api/admin/products` | Admin | List all products (including inactive) |
 | `POST` | `/api/admin/products` | Admin | Create product |

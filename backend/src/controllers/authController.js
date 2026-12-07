@@ -5,6 +5,7 @@ const AdminUser = require('../models/AdminUser');
 const PasswordReset = require('../models/PasswordReset');
 const { isEmailConfigured, sendOtpEmail } = require('../utils/emailService');
 const logger = require('../utils/logger');
+const { TOKEN_COOKIE_OPTIONS, clearTokenCookie } = require('../utils/authCookie');
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -12,12 +13,31 @@ const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const MAX_OTP_ATTEMPTS = 5;
+// F-05: session tokens are short-lived; the cookie dies with the token's own `exp`.
+const DEFAULT_SESSION_TTL = '1h';
+const FALLBACK_SESSION_MAX_AGE_MS = 60 * 60 * 1000;
 
 // Dummy bcrypt hash used to normalize response timing when email does not exist
 const DUMMY_BCRYPT_HASH = '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
 // In-memory cooldown tracker for non-existent emails so cooldown behavior cannot reveal email existence
 const nonExistentCooldowns = new Map();
+
+function getSessionTtl() {
+  return process.env.JWT_EXPIRES_IN || DEFAULT_SESSION_TTL;
+}
+
+/**
+ * Derive the cookie lifetime from the signed token's own `exp` claim so the cookie
+ * and the JWT cannot drift apart when JWT_EXPIRES_IN changes.
+ */
+function getTokenMaxAgeMs(token) {
+  const decoded = jwt.decode(token);
+  if (!decoded || typeof decoded.exp !== 'number') {
+    return FALLBACK_SESSION_MAX_AGE_MS;
+  }
+  return Math.max(0, decoded.exp * 1000 - Date.now());
+}
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -178,7 +198,7 @@ async function login(req, res, next) {
       });
     }
 
-    // Successful login: atomically reset lockout counters & record last_login
+    // Successful login: atomically reset lockout counters and record last_login
     const freshUser = await AdminUser.findByIdAndUpdate(
       user._id,
       {
@@ -193,19 +213,16 @@ async function login(req, res, next) {
 
     const tokenVersion = typeof freshUser.token_version === 'number' ? freshUser.token_version : 0;
 
-    // Sign session token with token_version for password-reset revocation
+    // Sign session token with token_version for revocation on logout/password reset
     const token = jwt.sign(
       { id: freshUser._id, role: freshUser.role, tv: tokenVersion },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+      { expiresIn: getSessionTtl() }
     );
 
     res.cookie('token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000
+      ...TOKEN_COOKIE_OPTIONS,
+      maxAge: getTokenMaxAgeMs(token)
     });
 
     return res.json({
@@ -225,15 +242,21 @@ async function login(req, res, next) {
 }
 
 /**
- * Admin: Logout and clear session cookie.
+ * Admin: Logout and revoke the session server-side.
+ * Incrementing token_version invalidates every JWT already issued for this admin
+ * (including any copy of this cookie), because requireAuth compares the token's `tv`
+ * claim against the stored value on each request.
+ * The cookie is cleared only after the revocation write succeeds, so a failed write leaves
+ * the session usable and retryable rather than silently deleting it from the browser.
  */
-function logout(req, res) {
-  res.clearCookie('token', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/'
-  });
+async function logout(req, res, next) {
+  try {
+    await AdminUser.updateOne({ _id: req.user._id }, { $inc: { token_version: 1 } });
+  } catch (err) {
+    return next(err);
+  }
+
+  clearTokenCookie(res);
 
   return res.json({
     success: true,
@@ -616,12 +639,7 @@ async function resetPassword(req, res, next) {
     }
 
     // Clear active cookie if caller is currently authenticated
-    res.clearCookie('token', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/'
-    });
+    clearTokenCookie(res);
 
     return res.json({
       success: true,

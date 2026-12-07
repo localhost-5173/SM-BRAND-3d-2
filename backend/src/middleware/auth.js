@@ -1,6 +1,6 @@
-const jwt = require('jsonwebtoken');
 const AdminUser = require('../models/AdminUser');
 const { clearTokenCookie } = require('../utils/authCookie');
+const { verifySessionToken } = require('../utils/sessionToken');
 
 function sendUnauthorized(req, res, message) {
   // A rejected session cookie is unusable (expired, malformed, revoked or belonging to a
@@ -30,10 +30,11 @@ async function requireAuth(req, res, next) {
     return sendUnauthorized(req, res, 'Authentication required. Please sign in to the admin panel.');
   }
 
-  // A missing, malformed or expired token is an authentication failure.
+  // A missing, malformed, expired, wrongly-signed or wrongly-issued token is an
+  // authentication failure (F-09 pins algorithm, issuer, audience and required claims).
   let decoded;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = verifySessionToken(token);
   } catch (err) {
     return sendUnauthorized(req, res, 'Session has expired or is invalid. Please sign in again.');
   }

@@ -1,5 +1,49 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
+const { pickAllowedFields, toBoundedString } = require('../utils/fieldWhitelist');
+const { escapeRegex } = require('../utils/safeRegex');
+
+// F-11: fields the product editor legitimately writes. Anything else in the body
+// (identifiers, timestamps, internal flags) is dropped rather than bound to the model.
+const PRODUCT_WRITABLE_FIELDS = [
+  'slug',
+  'name',
+  'price_label',
+  'spec',
+  'badge',
+  'category',
+  'tag',
+  'img',
+  'description',
+  'specs',
+  'price_numeric',
+  'is_active',
+  'sort_order',
+  'is_compared',
+  'compare_order'
+];
+
+const MAX_SPEC_ROWS = 40;
+const SPEC_CELL_MAX_LENGTH = 160;
+
+function buildProductPayload(body) {
+  const payload = pickAllowedFields(body, PRODUCT_WRITABLE_FIELDS);
+
+  if (Object.prototype.hasOwnProperty.call(payload, 'specs')) {
+    payload.specs = Array.isArray(payload.specs)
+      ? payload.specs.slice(0, MAX_SPEC_ROWS).map((row) =>
+          Array.isArray(row)
+            ? [
+                toBoundedString(row[0], SPEC_CELL_MAX_LENGTH),
+                toBoundedString(row[1], SPEC_CELL_MAX_LENGTH)
+              ]
+            : []
+        )
+      : [];
+  }
+
+  return payload;
+}
 
 /**
  * Public: List active products for catalog grids.
@@ -73,11 +117,15 @@ async function getAdminProducts(req, res, next) {
       filter.category = category;
     }
     if (search) {
-      const q = String(search).trim();
-      filter.$or = [
-        { name: { $regex: q, $options: 'i' } },
-        { slug: { $regex: q, $options: 'i' } }
-      ];
+      // F-12: escape metacharacters and cap the length so caller text stays a literal
+      // substring instead of a backtracking pattern evaluated by MongoDB.
+      const q = escapeRegex(search);
+      if (q) {
+        filter.$or = [
+          { name: { $regex: q, $options: 'i' } },
+          { slug: { $regex: q, $options: 'i' } }
+        ];
+      }
     }
 
     const products = await Product.find(filter).sort({ sort_order: 1, createdAt: -1 }).lean();
@@ -95,7 +143,7 @@ async function getAdminProducts(req, res, next) {
  */
 async function createAdminProduct(req, res, next) {
   try {
-    const product = await Product.create(req.body);
+    const product = await Product.create(buildProductPayload(req.body));
     return res.status(201).json({
       success: true,
       data: product
@@ -145,10 +193,11 @@ async function updateAdminProduct(req, res, next) {
       });
     }
 
-    // Exclude slug from update payload
-    delete req.body.slug;
+    // Whitelisted payload only; slug is immutable and was equality-checked above.
+    const payload = buildProductPayload(req.body);
+    delete payload.slug;
 
-    Object.assign(existing, req.body);
+    Object.assign(existing, payload);
     const updated = await existing.save();
 
     return res.json({

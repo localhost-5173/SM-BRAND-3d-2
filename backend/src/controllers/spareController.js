@@ -1,5 +1,17 @@
 const mongoose = require('mongoose');
 const Spare = require('../models/Spare');
+const { pickAllowedFields } = require('../utils/fieldWhitelist');
+
+// F-11: explicit write whitelist; identifiers, timestamps and internal fields are dropped.
+const SPARE_WRITABLE_FIELDS = [
+  'name',
+  'compatible_models',
+  'price_label',
+  'price_numeric',
+  'status_badge',
+  'sort_order',
+  'is_active'
+];
 
 /**
  * Public: List active spare parts for service.html.
@@ -36,7 +48,7 @@ async function getAdminSpares(req, res, next) {
  */
 async function createAdminSpare(req, res, next) {
   try {
-    const spare = await Spare.create(req.body);
+    const spare = await Spare.create(pickAllowedFields(req.body, SPARE_WRITABLE_FIELDS));
     return res.status(201).json({
       success: true,
       data: spare
@@ -63,7 +75,11 @@ async function updateAdminSpare(req, res, next) {
       });
     }
 
-    const updated = await Spare.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
+    const updated = await Spare.findByIdAndUpdate(
+      id,
+      { $set: pickAllowedFields(req.body, SPARE_WRITABLE_FIELDS) },
+      { new: true, runValidators: true }
+    );
     if (!updated) {
       return res.status(404).json({
         success: false,

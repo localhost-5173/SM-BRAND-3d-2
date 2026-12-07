@@ -47,7 +47,8 @@
    - Security middleware: `helmet` for HTTP headers, `express-rate-limit` against brute-force attacks.
    - **No CORS Needed:** Because the public website, admin panel, and API are served from the **exact same host origin and port**, cross-origin resource sharing (CORS) is entirely bypassed in production. Browsers make standard same-origin requests without issuing preflight `OPTIONS` requests, reducing request overhead.
    - Session & Auth: Stateless JSON Web Tokens (JWT) transferred via `HttpOnly`, `SameSite=Lax`, and `Secure` (in production) cookies.
-   - CSRF Defense-in-Depth: Origin / Referer validation on state-changing admin routes.
+   - CSRF Defense-in-Depth: Origin / Referer validation on state-changing admin routes, comparing parsed origins rather than string prefixes.
+   - **In-Process Security State (Limitations):** IP rate-limit counters and the password-recovery cooldown tracker live inside the Node process only. They are cleared on restart/deploy and are not shared between processes, so under a multi-instance deployment each instance keeps its own counters and a client can receive one extra recovery request per instance. A horizontally scaled deployment needs a shared store (e.g. Redis) before those limits can be relied on fleet-wide.
    - Image Upload Pipeline: `multer` memory storage with magic-bytes file signature verification, streaming directly to Cloudinary.
 
 3. **Admin Dashboard (Embedded Single-Origin SPA):**

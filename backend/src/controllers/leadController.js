@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Lead = require('../models/Lead');
 const { isValidWhatsApp } = require('../utils/phoneNormalizer');
+const { escapeRegex } = require('../utils/safeRegex');
 
 /**
  * Public: Log customer quotation inquiry.
@@ -69,12 +70,16 @@ async function getAdminLeads(req, res, next) {
       filter.status = req.query.status;
     }
     if (req.query.search) {
-      const q = String(req.query.search).trim();
-      filter.$or = [
-        { name: { $regex: q, $options: 'i' } },
-        { whatsapp: { $regex: q, $options: 'i' } },
-        { city: { $regex: q, $options: 'i' } }
-      ];
+      // F-12: escape metacharacters and cap the length so caller text stays a literal
+      // substring instead of a backtracking pattern evaluated by MongoDB.
+      const q = escapeRegex(req.query.search);
+      if (q) {
+        filter.$or = [
+          { name: { $regex: q, $options: 'i' } },
+          { whatsapp: { $regex: q, $options: 'i' } },
+          { city: { $regex: q, $options: 'i' } }
+        ];
+      }
     }
 
     const [items, total] = await Promise.all([

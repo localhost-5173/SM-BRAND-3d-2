@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const cloudinary = require('../config/cloudinary');
 const { validateImageSignature } = require('../middleware/upload');
 const logger = require('../utils/logger');
@@ -55,12 +56,21 @@ async function uploadImage(req, res, next) {
       },
       (error, result) => {
         if (error) {
-          logger.error(`Cloudinary upload failed: ${error.message} (http_code: ${error.http_code || 500})`);
+          // Provider text can name the account, request ids and quota state, so it is logged
+          // with a correlation id instead of being echoed to the caller (F-10).
+          const errorRef = crypto.randomUUID();
+          logger.error(
+            `[${errorRef}] Cloudinary upload failed: ${error.message} (http_code: ${error.http_code || 500})`
+          );
           return res.status(error.http_code === 401 ? 502 : 500).json({
             success: false,
             error: {
               code: error.http_code === 401 ? 'UPSTREAM_AUTH_ERROR' : 'UPLOAD_FAILED',
-              message: `Image upload provider rejected request: ${error.message}`
+              message:
+                error.http_code === 401
+                  ? 'Image storage credentials were rejected. Please contact the system administrator.'
+                  : 'Image upload failed while contacting the image provider. Please try again.',
+              ref: errorRef
             }
           });
         }

@@ -6,6 +6,8 @@ const PasswordReset = require('../models/PasswordReset');
 const { isEmailConfigured, sendOtpEmail } = require('../utils/emailService');
 const logger = require('../utils/logger');
 const { TOKEN_COOKIE_OPTIONS, clearTokenCookie } = require('../utils/authCookie');
+const { signSessionToken } = require('../utils/sessionToken');
+const { BoundedExpiryMap } = require('../utils/boundedExpiryMap');
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -16,12 +18,22 @@ const MAX_OTP_ATTEMPTS = 5;
 // F-05: session tokens are short-lived; the cookie dies with the token's own `exp`.
 const DEFAULT_SESSION_TTL = '1h';
 const FALLBACK_SESSION_MAX_AGE_MS = 60 * 60 * 1000;
+// F-08: every recovery response is padded to this floor so an existing account (extra
+// database work) and a non-existent one return in indistinguishable time.
+const RECOVERY_RESPONSE_FLOOR_MS = 300;
+const RECOVERY_UNIFORM_MESSAGE =
+  'If an administrator account exists for that email, a 6-digit verification code has been sent.';
 
 // Dummy bcrypt hash used to normalize response timing when email does not exist
 const DUMMY_BCRYPT_HASH = '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
-// In-memory cooldown tracker for non-existent emails so cooldown behavior cannot reveal email existence
-const nonExistentCooldowns = new Map();
+// Cooldown tracker for non-existent emails so the cooldown response cannot reveal account
+// existence. Bounded and TTL-scoped (F-16): expired entries are dropped on access and the
+// oldest are evicted at capacity, so distinct addresses cannot grow memory without limit.
+const nonExistentCooldowns = new BoundedExpiryMap({
+  maxEntries: 5000,
+  ttlMs: RESEND_COOLDOWN_MS
+});
 
 function getSessionTtl() {
   return process.env.JWT_EXPIRES_IN || DEFAULT_SESSION_TTL;
@@ -93,12 +105,33 @@ function validatePasswordComplexity(password) {
   return null;
 }
 
-function pruneNonExistentCooldowns(nowMs) {
-  for (const [key, ts] of nonExistentCooldowns.entries()) {
-    if (nowMs - ts >= RESEND_COOLDOWN_MS) {
-      nonExistentCooldowns.delete(key);
-    }
+async function equalizeRecoveryResponseTime(startedAtMs) {
+  const remaining = RECOVERY_RESPONSE_FLOOR_MS - (Date.now() - startedAtMs);
+  if (remaining > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remaining));
   }
+}
+
+/**
+ * Delivers the OTP after the HTTP response is handed off (F-08). A failed send is logged and
+ * the orphaned reset record is removed so the address is not left holding an unusable code.
+ */
+function deliverOtpOutOfBand({ user, resetRecord, otp }) {
+  setImmediate(() => {
+    sendOtpEmail({
+      to: user.email,
+      name: user.name,
+      otp,
+      expiresMinutes: 10
+    }).catch(async (mailErr) => {
+      logger.error(`Password recovery email dispatch failed: ${mailErr.message}`);
+      try {
+        await PasswordReset.deleteOne({ _id: resetRecord._id });
+      } catch (cleanupErr) {
+        logger.error(`Password recovery record cleanup failed: ${cleanupErr.message}`);
+      }
+    });
+  });
 }
 
 /**
@@ -214,10 +247,9 @@ async function login(req, res, next) {
     const tokenVersion = typeof freshUser.token_version === 'number' ? freshUser.token_version : 0;
 
     // Sign session token with token_version for revocation on logout/password reset
-    const token = jwt.sign(
+    const token = signSessionToken(
       { id: freshUser._id, role: freshUser.role, tv: tokenVersion },
-      process.env.JWT_SECRET,
-      { expiresIn: getSessionTtl() }
+      getSessionTtl()
     );
 
     res.cookie('token', token, {
@@ -311,9 +343,9 @@ async function forgotPassword(req, res, next) {
       });
     }
 
-    const nowMs = Date.now();
+    const requestStartedAtMs = Date.now();
+    const nowMs = requestStartedAtMs;
     const now = new Date(nowMs);
-    pruneNonExistentCooldowns(nowMs);
 
     const user = await AdminUser.findOne({ email });
 
@@ -321,6 +353,7 @@ async function forgotPassword(req, res, next) {
       const lastSent = nonExistentCooldowns.get(email);
       if (lastSent && nowMs - lastSent < RESEND_COOLDOWN_MS) {
         const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - (nowMs - lastSent)) / 1000);
+        await equalizeRecoveryResponseTime(requestStartedAtMs);
         res.set('Retry-After', String(retryAfter));
         return res.status(429).json({
           success: false,
@@ -334,10 +367,12 @@ async function forgotPassword(req, res, next) {
 
       nonExistentCooldowns.set(email, nowMs);
 
+      await equalizeRecoveryResponseTime(requestStartedAtMs);
+
       return res.json({
         success: true,
         data: {
-          message: 'If an administrator account exists for that email, a 6-digit verification code has been sent.'
+          message: RECOVERY_UNIFORM_MESSAGE
         }
       });
     }
@@ -352,6 +387,7 @@ async function forgotPassword(req, res, next) {
       const elapsed = nowMs - existingReset.last_sent_at.getTime();
       if (elapsed < RESEND_COOLDOWN_MS) {
         const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - elapsed) / 1000);
+        await equalizeRecoveryResponseTime(requestStartedAtMs);
         res.set('Retry-After', String(retryAfter));
         return res.status(429).json({
           success: false,
@@ -381,32 +417,19 @@ async function forgotPassword(req, res, next) {
       used: false
     });
 
-    try {
-      await sendOtpEmail({
-        to: user.email,
-        name: user.name,
-        otp,
-        expiresMinutes: 10
-      });
-    } catch (mailErr) {
-      // Remove orphaned reset record on SMTP failure so admin can retry cleanly
-      await PasswordReset.deleteOne({ _id: resetRecord._id });
-      logger.error(`Password recovery email dispatch failed: ${mailErr.message}`);
-      return res.status(502).json({
-        success: false,
-        error: {
-          code: 'EMAIL_DELIVERY_FAILED',
-          message: 'Unable to send verification email right now. Please try again shortly.'
-        }
-      });
-    }
+    // Respond in the same time as the non-existent-account branch, then deliver the OTP
+    // out-of-band: the SMTP conversation must no longer sit on the response path (F-08).
+    await equalizeRecoveryResponseTime(requestStartedAtMs);
 
-    return res.json({
+    res.json({
       success: true,
       data: {
-        message: 'If an administrator account exists for that email, a 6-digit verification code has been sent.'
+        message: RECOVERY_UNIFORM_MESSAGE
       }
     });
+
+    deliverOtpOutOfBand({ user, resetRecord, otp });
+    return;
   } catch (err) {
     next(err);
   }

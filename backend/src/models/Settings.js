@@ -3,12 +3,12 @@ const { normalizeWhatsApp, isValidWhatsApp } = require('../utils/phoneNormalizer
 
 const DepotSubSchema = new mongoose.Schema(
   {
-    city: { type: String, required: true, trim: true },
-    hub_name: { type: String, required: true, trim: true }, // e.g. "Karachi Central"
-    address: { type: String, required: true, trim: true },  // e.g. "Plot 14, S.I.T.E Industrial Area, Karachi"
-    hub_type: { type: String, default: 'Depot & Spares Hub' },
-    hours: { type: String, default: 'Mon–Sat 9:00 AM – 9:00 PM PKT' },
-    note: { type: String, default: '' }
+    city: { type: String, required: true, trim: true, maxlength: [60, 'Depot city cannot exceed 60 characters'] },
+    hub_name: { type: String, required: true, trim: true, maxlength: [80, 'Depot hub name cannot exceed 80 characters'] }, // e.g. "Karachi Central"
+    address: { type: String, required: true, trim: true, maxlength: [240, 'Depot address cannot exceed 240 characters'] },  // e.g. "Plot 14, S.I.T.E Industrial Area, Karachi"
+    hub_type: { type: String, default: 'Depot & Spares Hub', trim: true, maxlength: [80, 'Depot hub type cannot exceed 80 characters'] },
+    hours: { type: String, default: 'Mon–Sat 9:00 AM – 9:00 PM PKT', trim: true, maxlength: [80, 'Depot hours cannot exceed 80 characters'] },
+    note: { type: String, default: '', trim: true, maxlength: [240, 'Depot note cannot exceed 240 characters'] }
   },
   { _id: false }
 );

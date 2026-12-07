@@ -1,8 +1,12 @@
+const crypto = require('crypto');
 const logger = require('../utils/logger');
 
 function errorHandler(err, req, res, next) {
+  // Correlation id: lets an operator match a generic client message to the full server log.
+  const errorRef = crypto.randomUUID();
+
   // Log full stack trace internally
-  logger.error(`${req.method} ${req.url} - ${err.message}`, err.stack);
+  logger.error(`[${errorRef}] ${req.method} ${req.url} - ${err.message}`, err.stack);
 
   // 1. JSON Body Parser Syntax Error (malformed JSON payload)
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
@@ -76,25 +80,39 @@ function errorHandler(err, req, res, next) {
   }
 
   // 5. Mongoose CastError (e.g. malformed ObjectId query)
+  // The raw value is not echoed back: it is caller-supplied cast input and can contain
+  // internal field paths (F-10).
   if (err.name === 'CastError') {
     return res.status(404).json({
       success: false,
       error: {
         code: 'NOT_FOUND',
-        message: `Resource with identifier '${err.value}' was not found.`
+        message: 'The requested resource was not found.'
       }
     });
   }
 
   // 6. Generic Custom Application Errors
+  // 5xx responses never echo internal error text (F-10): the detail stays in the server
+  // log under `ref`, and the caller receives a fixed message plus that reference.
   const statusCode = err.statusCode || 500;
-  const errorCode = err.code || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'BAD_REQUEST');
+
+  if (statusCode >= 500) {
+    return res.status(statusCode).json({
+      success: false,
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'An unexpected internal server error occurred.',
+        ref: errorRef
+      }
+    });
+  }
 
   return res.status(statusCode).json({
     success: false,
     error: {
-      code: errorCode,
-      message: err.message || 'An unexpected internal server error occurred.'
+      code: err.code || 'BAD_REQUEST',
+      message: err.message || 'Request could not be processed.'
     }
   });
 }

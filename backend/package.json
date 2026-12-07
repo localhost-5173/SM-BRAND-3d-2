@@ -7,7 +7,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node src/utils/seed.js",
-    "create-admin": "node src/utils/createAdmin.js"
+    "create-admin": "node src/utils/createAdmin.js",
+    "test": "node --test test/"
   },
   "keywords": [
     "sm-brand",

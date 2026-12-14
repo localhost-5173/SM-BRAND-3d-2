@@ -31,11 +31,7 @@
   --line-strong: var(--border-hover);
   --ink: var(--text);
   --muted-2: #6e6e76;
-  --orange: var(--text);
-  --orange-hover: #e4e4e7;
-  --orange-soft: var(--text);
-  --orange-subtle: rgba(255, 255, 255, 0.04);
-  --orange-border: var(--border-strong);
+  --accent: var(--text);
 
   /* Strict Radius System */
   --radius-xl: 18px; /* Main containers & cards */
@@ -1038,6 +1034,10 @@ input:focus-visible {
 
 .status-pill.active .led {
   background: var(--green); /* green #3ecf5a for in-stock / active */
+}
+
+.status-pill.orange .led {
+  background: var(--amber); /* amber #f5a623 for highlight badges */
 }
 
 .pbody {

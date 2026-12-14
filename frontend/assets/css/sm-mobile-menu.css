@@ -241,7 +241,7 @@
     text-align: center;
   }
 
-  /* Primary white metallic CTA button (overrides inline color:var(--orange)) */
+  /* Primary white metallic CTA button (overrides inline color:var(--accent)) */
   .mobile-menu > a:last-child {
     display: flex;
     align-items: center;

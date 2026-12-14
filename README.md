@@ -107,14 +107,18 @@ Once started, the Express single-origin server serves:
 
 ## Visual Design System
 
-- **Main Background:** `#08090C` (Deep industrial obsidian)
-- **Secondary Background:** `#101216` (Charcoal surface)
-- **Card Background:** `#15181F` (Dark glassmorphic elevation)
-- **Primary Accent:** `#FF6B16` (High-visibility safety orange)
-- **Secondary Accent:** `#FF8C32` (Warm amber glow)
-- **Primary Text:** `#F5F5F5` (High-contrast crisp white)
-- **Secondary Text:** `#A1A1AA` (Muted technical slate)
-- **Borders & Highlights:** Subtle translucency (`rgba(255,255,255,0.08)`) with dynamic orange perimeter glow on hover
+The site uses a minimal monochrome dark theme. All values come from the design tokens in `frontend/assets/css/sm.css`.
+
+- **Main Background:** `#0a0a0b` (Near black)
+- **Panel Background:** `#111113` (Card and panel surface)
+- **Secondary Surface:** `#161618` (Raised panel)
+- **Borders:** `#26262a` (Default), `#323238` (Strong)
+- **Primary Text:** `#f4f4f5` (Crisp white)
+- **Secondary Text:** `#8e8e96` (Muted grey)
+- **Status Accents:** Green `#3ecf5a` for active / in-stock states, amber `#f5a623` for warnings and highlight badges
+- **Accent Alias:** `--accent` maps to the primary text colour, so call-to-action links stay white
+- **Radii:** 18px (cards), 12px (buttons and inputs), 8px (pills)
+- **Effects:** No gradients, glow or drop shadows. Panels use a thin border and a subtle translucent fill (`rgba(255,255,255,0.025)`).
 
 ---
 

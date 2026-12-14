@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const { pickAllowedFields, toBoundedString } = require('../utils/fieldWhitelist');
 const { escapeRegex } = require('../utils/safeRegex');
+const { removeReplacedProductImage, removeProductImageIfUnused } = require('../utils/media');
 
 // F-11: fields the product editor legitimately writes. Anything else in the body
 // (identifiers, timestamps, internal flags) is dropped rather than bound to the model.
@@ -197,8 +198,14 @@ async function updateAdminProduct(req, res, next) {
     const payload = buildProductPayload(req.body);
     delete payload.slug;
 
+    // Old image is captured before the save so the asset can be cleaned up afterwards.
+    const previousImg = existing.img;
+
     Object.assign(existing, payload);
     const updated = await existing.save();
+
+    // Database write is final at this point; cleanup never changes the response.
+    await removeReplacedProductImage(previousImg, updated.img, Product);
 
     return res.json({
       success: true,
@@ -236,6 +243,9 @@ async function deleteAdminProduct(req, res, next) {
         }
       });
     }
+
+    // Record is gone first; the asset is removed only if nothing else uses it.
+    await removeProductImageIfUnused(deleted.img, Product);
 
     return res.json({
       success: true,

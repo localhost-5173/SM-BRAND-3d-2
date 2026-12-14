@@ -20,8 +20,9 @@
  * Assumption about the request origin (`req.protocol`)
  * ---------------------------------------------------------------------------------------------
  * The origin a request arrived on is reconstructed as `${req.protocol}://${Host}`. Express
- * derives `req.protocol` from the socket, or — when `trust proxy` is enabled, as it is here
- * (`server.js`: `app.set('trust proxy', 1)`) — from the last trusted hop's `X-Forwarded-Proto`.
+ * derives `req.protocol` from the socket, or — when `trust proxy` is enabled via the
+ * `TRUST_PROXY` setting read in `server.js` (one hop by default) — from the last trusted hop's
+ * `X-Forwarded-Proto`.
  *
  * Consequences, stated plainly because the deployment topology is not finalised:
  * - If the reverse proxy (Nginx / Cloudflare / Render) sets `X-Forwarded-Proto` correctly, the

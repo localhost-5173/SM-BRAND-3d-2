@@ -83,6 +83,26 @@ Once running:
 - **Health Check Endpoint:** `http://localhost:5000/api/health`
 - **Products API:** `http://localhost:5000/api/products`
 
+### 3.3 Reverse Proxy Setting (`TRUST_PROXY`)
+
+`req.ip` keys every rate limiter, and `req.protocol` feeds the CSRF scheme check. Both come
+from Express's `trust proxy` setting, which now reads `TRUST_PROXY` (F-03). The default is `1`
+hop, the same value as before, so an existing deployment keeps its behaviour.
+
+| Deployment | `TRUST_PROXY` | Requirement |
+|---|---|---|
+| No proxy, port reachable directly | `false` | None. Forwarding headers are ignored. |
+| One Nginx / reverse proxy | `1` (default) | The proxy must **overwrite** `X-Forwarded-For` with `$remote_addr`. |
+| CDN in front of Nginx | `1` or the CDN ranges | Nginx must set the real client with `real_ip` from the CDN ranges, then overwrite `X-Forwarded-For`. |
+| Several known proxies | hop count or `10.0.0.0/8,127.0.0.1` | Each listed proxy must overwrite the header. |
+
+Do not set `true`: it trusts every hop, and `express-rate-limit` rejects it.
+
+Important: Express returns the first untrusted address, walking outward from the socket. A
+proxy that **appends** to `X-Forwarded-For` (`$proxy_add_x_forwarded_for`) therefore lets the
+caller choose `req.ip`, whatever the trust value is. Appending is not safe for IP rate limits.
+An invalid `TRUST_PROXY` value stops the server at boot with a clear error.
+
 ---
 
 ## 4. API Endpoints Quick Reference

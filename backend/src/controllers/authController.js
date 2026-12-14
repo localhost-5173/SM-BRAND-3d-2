@@ -27,6 +27,21 @@ const RECOVERY_UNIFORM_MESSAGE =
 // Dummy bcrypt hash used to normalize response timing when email does not exist
 const DUMMY_BCRYPT_HASH = '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
+// F-04: every rejected login answers the same way, whether the email is unknown, the password
+// is wrong, or the account is temporarily locked. A distinct lock notice would confirm that an
+// account exists and would tell an attacker when to stop guessing.
+const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password.';
+
+function sendInvalidCredentials(res) {
+  return res.status(401).json({
+    success: false,
+    error: {
+      code: 'UNAUTHORIZED',
+      message: INVALID_CREDENTIALS_MESSAGE
+    }
+  });
+}
+
 // Cooldown tracker for non-existent emails so the cooldown response cannot reveal account
 // existence. Bounded and TTL-scoped (F-16): expired entries are dropped on access and the
 // oldest are evicted at capacity, so distinct addresses cannot grow memory without limit.
@@ -136,7 +151,9 @@ function deliverOtpOutOfBand({ user, resetRecord, otp }) {
 
 /**
  * Admin: Login with email and password.
- * Enforces per-account 5-attempt lockout (15 minutes) and returns JWT in HttpOnly cookie.
+ * Enforces the per-account 5-attempt lockout (15 minutes) and returns the JWT in an HttpOnly
+ * cookie. Every rejection — unknown email, wrong password, active lock — returns the same 401
+ * body (F-04), so the endpoint cannot be used to find out which addresses exist or are locked.
  */
 async function login(req, res, next) {
   try {
@@ -158,32 +175,24 @@ async function login(req, res, next) {
     if (!user) {
       // Constant-time mitigation: execute bcrypt compare even when email does not exist
       await bcrypt.compare(String(password), DUMMY_BCRYPT_HASH);
-      return res.status(401).json({
-        success: false,
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Invalid email or password.'
-        }
-      });
+      return sendInvalidCredentials(res);
     }
 
     const now = new Date();
 
-    // Check active temporary account lockout
+    // An active lock is reported exactly like a wrong password (F-04). The dummy comparison
+    // keeps the work on this path close to the real password path, so response time does not
+    // reveal the lock either. Attempts made while locked are not written back, so an attacker
+    // cannot extend the 15-minute window by continuing to guess.
     if (user.lock_until && user.lock_until.getTime() > now.getTime()) {
-      return res.status(423).json({
-        success: false,
-        error: {
-          code: 'ACCOUNT_LOCKED',
-          message: 'Too many failed login attempts. Access is temporarily locked for 15 minutes.'
-        }
-      });
+      await bcrypt.compare(String(password), DUMMY_BCRYPT_HASH);
+      return sendInvalidCredentials(res);
     }
 
     const isMatch = await user.comparePassword(String(password));
     if (!isMatch) {
       // Atomically increment failed attempts (or reset to 1 if an expired lock just elapsed)
-      const updated = await AdminUser.findOneAndUpdate(
+      await AdminUser.findOneAndUpdate(
         { _id: user._id },
         [
           {
@@ -212,23 +221,10 @@ async function login(req, res, next) {
         { new: true }
       );
 
-      if (updated && updated.failed_login_attempts >= MAX_LOGIN_ATTEMPTS) {
-        return res.status(423).json({
-          success: false,
-          error: {
-            code: 'ACCOUNT_LOCKED',
-            message: 'Too many failed login attempts. Access is temporarily locked for 15 minutes.'
-          }
-        });
-      }
-
-      return res.status(401).json({
-        success: false,
-        error: {
-          code: 'UNAUTHORIZED',
-          message: 'Invalid email or password.'
-        }
-      });
+      // The counter may now have reached MAX_LOGIN_ATTEMPTS and armed the 15-minute lock.
+      // The response stays identical to a plain wrong password (F-04), so the caller cannot
+      // learn that the address exists or that the lock just started.
+      return sendInvalidCredentials(res);
     }
 
     // Successful login: atomically reset lockout counters and record last_login

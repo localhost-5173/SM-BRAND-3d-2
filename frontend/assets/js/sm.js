@@ -767,90 +767,227 @@
 
   /* ---------- Interactive Machine Finder Wizard ---------- */
   SM.initFinder = function () {
-    var btn = $('#finderBtn');
-    if (!btn) return;
+    var productSelect = $('#f_product');
+    var volumeSelect = $('#f_volume');
+    var budgetSelect = $('#f_budget');
+    var resultBox = $('#finderResult');
+    if (!productSelect || !volumeSelect || !budgetSelect || !resultBox) return;
 
     var productsCatalog = null;
-    SM.fetchProducts('').then(function (list) {
-      productsCatalog = list;
-      showResult();
-    });
 
+    function selectValue(el, fallback) {
+      return el && el.value ? el.value : fallback;
+    }
+
+    // Existing advisory rules. Product names and prices come from the live catalog below.
     function pickRecommendation() {
-      var what = $('#f_product') ? $('#f_product').value : 'Carton Boxes';
-      var vol = $('#f_volume') ? $('#f_volume').value : 'mid';
-      var bud = $('#f_budget') ? $('#f_budget').value : 'mid';
+      var what = selectValue(productSelect, 'Carton Boxes');
+      var vol = selectValue(volumeSelect, 'mid');
+      var bud = selectValue(budgetSelect, 'mid');
       var rec;
 
       if (vol === 'low') {
         rec = bud === 'low'
-          ? { n: 'Combo Kit Starter', p: 'Rs 18,500', note: 'Tensioner + Sealer + 2 Rolls. Chhote volume ke liye sab se sasta aur asaan setup.' }
-          : { n: 'SM-450 Eco Semi-Auto', p: 'Rs 195,000', note: '15 straps/min, 200 se kam boxes/day ke liye ideal. Low maintenance, fast operation.' };
+          ? { slug: 'combo-kit-starter', n: 'Combo Kit Starter', note: 'Tensioner + Sealer + 2 Rolls. Chhote volume ke liye sab se sasta aur asaan setup.' }
+          : { slug: 'sm450', n: 'SM-450 Eco Semi-Auto', note: '15 straps/min, 200 se kam boxes/day ke liye ideal. Low maintenance, fast operation.' };
       } else if (vol === 'high') {
         rec = bud === 'high'
-          ? { n: 'SM-950 High-Speed', p: 'Rs 1,250,000', note: '45 straps/min continuous full-auto conveyor line machine, heavy industrial grade.' }
-          : { n: 'SM-801 Auto Arch', p: 'Rs 895,000', note: '35 straps/min, PP/PET compatible, high speed export line strapping.' };
+          ? { slug: 'sm950', n: 'SM-950 High-Speed', note: '45 straps/min continuous full-auto conveyor line machine, heavy industrial grade.' }
+          : { slug: 'sm801', n: 'SM-801 Auto Arch', note: '35 straps/min, PP/PET compatible, high speed export line strapping.' };
       } else {
         rec = bud === 'low'
-          ? { n: 'SM-450 Eco Semi-Auto', p: 'Rs 195,000', note: 'Budget me behtareen machine. Fast carton strapping with easy operation.' }
-          : { n: 'SM-601 Pro Semi-Auto', p: 'Rs 285,000', note: '200–1200 cartons/day ke liye Pakistan ka #1 best-seller. 1 year warranty + free installation.' };
+          ? { slug: 'sm450', n: 'SM-450 Eco Semi-Auto', note: 'Budget me behtareen machine. Fast carton strapping with easy operation.' }
+          : { slug: 'sm601', n: 'SM-601 Pro Semi-Auto', note: '200–1200 cartons/day ke liye Pakistan ka #1 best-seller. 1 year warranty + free installation.' };
       }
 
       if (what === 'Bricks / Tiles' && vol !== 'low') {
-        rec = { n: 'SM-810 Side Seal Auto', p: 'Rs 945,000', note: 'Bricks, tiles aur ceramic bundles ke liye specialized side-seal automatic machine.' };
+        rec = { slug: 'sm810', n: 'SM-810 Side Seal Auto', note: 'Bricks, tiles aur ceramic bundles ke liye specialized side-seal automatic machine.' };
       }
       if (what === 'Pallets / Export' && bud !== 'low' && vol === 'low') {
-        rec = { n: 'ZP-19 Battery Tool', p: 'Rs 148,000', note: 'Cordless PET strapping tool pallets aur export containers ke liye. Compressor ki zaroorat nahi.' };
-      }
-
-      // Dynamically resolve live price and model name from database catalog
-      if (productsCatalog && Array.isArray(productsCatalog)) {
-        var match = productsCatalog.filter(function (p) {
-          if (!p || p.is_active === false) return false;
-          return p.name.toLowerCase().indexOf(rec.n.toLowerCase().split(' ')[0]) !== -1;
-        })[0];
-        if (match) {
-          rec.n = match.name;
-          if (match.price_label) rec.p = match.price_label;
-        }
+        rec = { slug: 'zp-19-battery-tool', n: 'ZP-19 Battery Tool', note: 'Cordless PET strapping tool pallets aur export containers ke liye. Compressor ki zaroorat nahi.' };
       }
 
       return rec;
     }
 
+    // Resolve the rule to an active catalog product by slug first, then exact name.
+    function matchCatalogProduct(rec) {
+      if (!Array.isArray(productsCatalog) || !productsCatalog.length) return null;
+      var active = productsCatalog.filter(function (p) { return p && p.is_active !== false; });
+      var slug = String(rec.slug || '').toLowerCase();
+      var name = String(rec.n || '').trim().toLowerCase();
+      var bySlug = active.filter(function (p) { return String(p.slug || '').toLowerCase() === slug; })[0];
+      if (bySlug) return bySlug;
+      return active.filter(function (p) { return String(p.name || '').trim().toLowerCase() === name; })[0] || null;
+    }
+
     function showResult() {
-      var r = pickRecommendation();
       var nameEl = $('#finderResult .rec-name');
       var noteEl = $('#finderResult .rec-note');
       var waBtn = $('#finderResult .rec-wa');
 
-      if (nameEl) nameEl.innerHTML = SM.esc(r.n) + (r.p ? ' • <b>' + SM.esc(r.p) + '</b>' : '');
-      if (noteEl) noteEl.textContent = r.note;
-      if (waBtn) waBtn.setAttribute('data-quote', r.n);
+      // Wait for the catalog so an inactive or missing product is never shown.
+      if (!Array.isArray(productsCatalog)) {
+        if (nameEl) nameEl.textContent = 'Checking the best match…';
+        if (noteEl) noteEl.textContent = 'Choose your options to update the recommendation.';
+        if (waBtn) waBtn.setAttribute('data-quote', 'Strapping machine recommendation');
+        return;
+      }
+
+      var rec = pickRecommendation();
+      var match = matchCatalogProduct(rec);
+
+      if (!match) {
+        if (nameEl) nameEl.textContent = 'No exact match in the current catalog';
+        if (noteEl) noteEl.textContent = 'Send your packaging details and our team will suggest the right machine.';
+        if (waBtn) waBtn.setAttribute('data-quote', 'Strapping machine recommendation');
+      } else {
+        var price = match.price_label || '';
+        if (nameEl) nameEl.innerHTML = SM.esc(match.name) + (price ? ' • <b>' + SM.esc(price) + '</b>' : '');
+        if (noteEl) noteEl.textContent = rec.note;
+        if (waBtn) waBtn.setAttribute('data-quote', match.name);
+      }
 
       if (hasGsap && !reduce) {
         gsap.fromTo('#finderResult', { opacity: 0.4, y: 12 }, { opacity: 1, y: 0, duration: 0.55, ease: 'expo.out' });
       }
     }
 
-    btn.addEventListener('click', showResult);
-    $$('#f_product, #f_volume, #f_budget').forEach(function (s) {
+    SM.fetchProducts('').then(function (list) {
+      productsCatalog = Array.isArray(list) ? list : [];
+      showResult();
+    });
+
+    [productSelect, volumeSelect, budgetSelect].forEach(function (s) {
       s.addEventListener('change', showResult);
     });
     showResult();
   };
 
-  /* ---------- Quote & Lead Submission ---------- */
+  /* ---------- Quote & Lead Submission (with Auto-Save & Draft Recovery) ---------- */
   SM.initQuoteForm = function () {
     var form = $('#quoteForm');
     if (!form) return;
+
+    var DRAFT_KEY = 'sm_brand_quote_draft_v1';
+    var DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
     var submitting = false;
+    var saveTimer = null;
+    var draftEpoch = 0;
 
     function field(id) { return document.getElementById(id); }
     function setInvalid(id, bad) {
       var el = field(id);
       if (el) el.closest('.field').classList.toggle('invalid', bad);
     }
+
+    function storageGet(key) {
+      try {
+        return window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function storageSet(key, val) {
+      try {
+        if (window.localStorage) window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function storageRemove(key) {
+      try {
+        if (window.localStorage) window.localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function cancelPendingSave() {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      draftEpoch += 1;
+    }
+
+    function clearDraft() {
+      cancelPendingSave();
+      storageRemove(DRAFT_KEY);
+    }
+
+    function setSelectValueSafely(selectEl, value) {
+      if (!selectEl || typeof value !== 'string') return;
+      for (var i = 0; i < selectEl.options.length; i++) {
+        if (selectEl.options[i].value === value || selectEl.options[i].text === value) {
+          selectEl.selectedIndex = i;
+          return;
+        }
+      }
+    }
+
+    function restoreDraft() {
+      var raw = storageGet(DRAFT_KEY);
+      if (!raw) return;
+
+      var draft;
+      try {
+        draft = JSON.parse(raw);
+      } catch (e) {
+        storageRemove(DRAFT_KEY);
+        return;
+      }
+
+      if (!draft || typeof draft !== 'object' || draft.v !== 1 || typeof draft.savedAt !== 'number' || !isFinite(draft.savedAt)) {
+        storageRemove(DRAFT_KEY);
+        return;
+      }
+
+      if (Date.now() - draft.savedAt > DRAFT_TTL_MS) {
+        storageRemove(DRAFT_KEY);
+        return;
+      }
+
+      if (field('q_name') && typeof draft.name === 'string') field('q_name').value = draft.name;
+      if (field('q_wa') && typeof draft.whatsapp === 'string') field('q_wa').value = draft.whatsapp;
+      if (field('q_msg') && typeof draft.message === 'string') field('q_msg').value = draft.message;
+      setSelectValueSafely(field('q_city'), draft.city);
+      setSelectValueSafely(field('q_need'), draft.need);
+    }
+
+    function saveDraft(expectedEpoch) {
+      if (submitting || expectedEpoch !== draftEpoch) return;
+      saveTimer = null;
+
+      var payload = {
+        v: 1,
+        savedAt: Date.now(),
+        name: field('q_name') ? field('q_name').value : '',
+        whatsapp: field('q_wa') ? field('q_wa').value : '',
+        city: field('q_city') ? field('q_city').value : '',
+        need: field('q_need') ? field('q_need').value : '',
+        message: field('q_msg') ? field('q_msg').value : ''
+      };
+
+      storageSet(DRAFT_KEY, JSON.stringify(payload));
+    }
+
+    function scheduleSave(immediate) {
+      if (submitting) return;
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      var epoch = draftEpoch;
+      if (immediate) {
+        saveDraft(epoch);
+      } else {
+        saveTimer = setTimeout(function () {
+          saveDraft(epoch);
+        }, 250);
+      }
+    }
+
+    // Restore saved draft before attaching auto-save listeners
+    restoreDraft();
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -881,33 +1018,31 @@
         (msg ? '\nNote: ' + msg : '');
 
       var waUrl = SM.waLink(text);
-      var win = window.open(waUrl, '_blank', 'noopener');
-
       var note = $('#quoteMsg');
-      if (note) {
-        if (!win || win.closed || typeof win.closed === 'undefined') {
-          note.innerHTML = '✓ Quote request logged. Popup window was blocked — <a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline;font-weight:700">Click here to open WhatsApp</a>.';
-        } else {
-          note.innerHTML = '✓ Done! WhatsApp window opened — send the prefilled message to receive your instant PDF quote. (<a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Re-open chat</a>)';
+      var submitBtn = form.querySelector('button[type=submit]');
+
+      function handleSuccess() {
+        clearDraft();
+        form.reset();
+
+        var win = window.open(waUrl, '_blank', 'noopener');
+        if (note) {
+          if (!win || win.closed || typeof win.closed === 'undefined') {
+            note.innerHTML = '✓ Quote request logged. Popup window was blocked — <a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline;font-weight:700">Click here to open WhatsApp</a>.';
+          } else {
+            note.innerHTML = '✓ Done! WhatsApp window opened — send the prefilled message to receive your instant PDF quote. (<a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Re-open chat</a>)';
+          }
+          note.classList.add('show');
         }
-        note.classList.add('show');
       }
 
-      form.reset();
-
-      var submitBtn = form.querySelector('button[type=submit]');
-      if (submitBtn) submitBtn.disabled = true;
-      submitting = true;
-
-      setTimeout(function () {
-        if (submitBtn) submitBtn.disabled = false;
-        submitting = false;
-      }, 4000);
-
-      // Save lead to backend
       var base = getApiBase();
       var isHttp = typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol);
+
       if (base || isHttp) {
+        submitting = true;
+        if (submitBtn) submitBtn.disabled = true;
+
         fetch((base || '') + '/api/leads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -919,16 +1054,49 @@
             message: msg,
             source_page: location.pathname.split('/').pop() || 'contact.html'
           })
-        }).catch(function (err) {
-          console.warn('SM Brand: Backend lead logging deferred.', err);
-        });
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok || (data && data.success === false)) {
+                throw new Error((data && data.error && data.error.message) || 'Submission failed');
+              }
+              return data;
+            });
+          })
+          .then(function () {
+            handleSuccess();
+          })
+          .catch(function () {
+            if (note) {
+              note.innerHTML = 'Could not submit quote right now. Your form details are saved — please try again or <a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline;font-weight:700">send via WhatsApp directly</a>.';
+              note.classList.add('show');
+            }
+          })
+          .then(function () {
+            submitting = false;
+            if (submitBtn) submitBtn.disabled = false;
+          });
+      } else {
+        // Offline file:// fallback
+        handleSuccess();
       }
     });
 
     $$('#quoteForm .input').forEach(function (i) {
       i.addEventListener('input', function () {
         i.closest('.field').classList.remove('invalid');
+        scheduleSave(false);
       });
+      i.addEventListener('change', function () {
+        i.closest('.field').classList.remove('invalid');
+        scheduleSave(true);
+      });
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (saveTimer) {
+        saveDraft(draftEpoch);
+      }
     });
   };
 

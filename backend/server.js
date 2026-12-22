@@ -46,6 +46,8 @@ app.use('/api', globalLimiter);
 app.use(cookieParser());
 
 // 5. Strict Whitelist: Only explicitly allowed public paths may be served over HTTP
+const NOT_FOUND_PAGE = path.join(__dirname, '../frontend/404.html');
+
 const ALLOWED_ROOT_PATHS = new Set([
   '/',
   '/index.html',
@@ -55,6 +57,7 @@ const ALLOWED_ROOT_PATHS = new Set([
   '/tools.html',
   '/service.html',
   '/contact.html',
+  '/404.html',
   '/favicon.ico',
   '/robots.txt',
   '/index',
@@ -63,11 +66,40 @@ const ALLOWED_ROOT_PATHS = new Set([
   '/rolls',
   '/tools',
   '/service',
-  '/contact'
+  '/contact',
+  '/404'
 ]);
+
+const BLOCKED_PREFIXES = ['/docs', '/backend', '/node_modules', '/src'];
+const BLOCKED_EXACT = new Set([
+  '/.env',
+  '/.gitignore',
+  '/backend_readme.md',
+  '/readme.md',
+  '/package.json',
+  '/package-lock.json',
+  '/server.js',
+  '/load-test.js'
+]);
+
+function isBlockedPath(p) {
+  if (p.startsWith('/.') || p.includes('/.')) return true;
+  if (BLOCKED_EXACT.has(p)) return true;
+  return BLOCKED_PREFIXES.some((prefix) => p === prefix || p.startsWith(prefix + '/'));
+}
+
+function sendNotFoundPage(req, res) {
+  if ((req.method === 'GET' || req.method === 'HEAD') && req.accepts('html')) {
+    return res.status(404).sendFile(NOT_FOUND_PAGE);
+  }
+  return res.status(404).send('Not Found');
+}
 
 app.use((req, res, next) => {
   const p = req.path.toLowerCase();
+
+  // Always block sensitive repository paths with plain 404
+  if (isBlockedPath(p)) return res.status(404).send('Not Found');
 
   // Allow REST API endpoints
   if (p === '/api' || p.startsWith('/api/')) return next();
@@ -78,11 +110,14 @@ app.use((req, res, next) => {
   // Allow Static frontend assets (css, js, img)
   if (p.startsWith('/assets/')) return next();
 
+  // Serve custom 404 page with HTTP 404 status if requested directly
+  if (p === '/404' || p === '/404.html') return sendNotFoundPage(req, res);
+
   // Allow Whitelisted root pages
   if (ALLOWED_ROOT_PATHS.has(p)) return next();
 
-  // Everything else (e.g. /.env, /docs/*, /backend/*, /BACKEND_README.md, /.gitignore, /package-lock.json) is blocked
-  return res.status(404).send('Not Found');
+  // Unknown frontend routes render the custom 404 page with HTTP 404 status
+  return sendNotFoundPage(req, res);
 });
 
 // 6. Mount REST API Routers
@@ -115,7 +150,10 @@ app.all('/api/*', (req, res) => {
 
 // 10. Fallback 404 Handler
 app.use((req, res) => {
-  res.status(404).send('Not Found');
+  if (req.path.toLowerCase().startsWith('/assets/')) {
+    return res.status(404).send('Not Found');
+  }
+  return sendNotFoundPage(req, res);
 });
 
 // 11. Centralized JSON Error Handler

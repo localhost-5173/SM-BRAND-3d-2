@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/assets/img/sm-monogram.png">
+<title>404 — Page Not Found | SM BRAND</title>
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#0a0a0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/sm.css">
+<style>
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #0a0a0b;
+    color: #f4f4f5;
+  }
+
+  .err-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(40px, 7vw, 84px) 0;
+  }
+
+  .err-card {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+    background: #111113;
+    border: 1px solid #26262a;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  .err-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    border-bottom: 1px solid #26262a;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .err-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #f4f4f5;
+  }
+
+  .err-led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3ecf5a;
+    flex-shrink: 0;
+  }
+
+  .err-body {
+    padding: clamp(36px, 6vw, 56px) clamp(24px, 5vw, 48px);
+    text-align: center;
+  }
+
+  .err-code {
+    font-size: clamp(76px, 16vw, 148px);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    color: #f4f4f5;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 18px;
+  }
+
+  .err-title {
+    font-size: clamp(24px, 3.2vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #f4f4f5;
+    margin-bottom: 12px;
+  }
+
+  .err-desc {
+    max-width: 440px;
+    margin: 0 auto 30px;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .err-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .err-actions .btn {
+    min-width: 184px;
+  }
+
+  .err-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid #26262a;
+    background: #0e0e10;
+  }
+
+  .err-meta-item {
+    padding: 16px 20px;
+    border-right: 1px solid #26262a;
+  }
+
+  .err-meta-item:last-child {
+    border-right: none;
+  }
+
+  .err-meta-item span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-2);
+    margin-bottom: 4px;
+  }
+
+  .err-meta-item strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f4f4f5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .err-footer {
+    border-top: 1px solid #26262a;
+    padding: 20px 0;
+    background: #0a0a0b;
+    margin-top: 0;
+  }
+
+  .err-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 640px) {
+    .err-meta {
+      grid-template-columns: 1fr;
+    }
+
+    .err-meta-item {
+      border-right: none;
+      border-bottom: 1px solid #26262a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+    }
+
+    .err-meta-item:last-child {
+      border-bottom: none;
+    }
+
+    .err-meta-item span {
+      margin-bottom: 0;
+    }
+
+    .err-actions .btn {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="container">
+    <div class="nav">
+      <a href="/index.html" class="brand" aria-label="SM Brand home">
+        <span class="brand-mark"><img src="/assets/img/sm-monogram.png" alt="SM BRAND monogram" width="34" height="34"></span>
+        <span>SM BRAND<small>Packaging Systems</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="/machines.html">Machines</a>
+        <a href="/rolls.html">Rolls &amp; Consumables</a>
+        <a href="/tools.html">Battery &amp; Hand Tools</a>
+        <a href="/service.html">Service &amp; Spares</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
+      <div class="nav-right">
+        <a class="btn btn-primary btn-sm" href="/contact.html#quote">
+          <span>Request Quote</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="err-main">
+  <div class="container">
+    <section class="err-card" aria-labelledby="errHeading">
+      <div class="err-top-bar">
+        <span class="err-status"><span class="err-led" aria-hidden="true"></span> Error Code 404</span>
+        <span>SM-BRAND / CATALOG</span>
+      </div>
+
+      <div class="err-body">
+        <div class="err-code" aria-hidden="true">404</div>
+        <h1 class="err-title" id="errHeading">Page Not Found</h1>
+        <p class="err-desc">The page you're looking for doesn't exist or may have been moved.</p>
+        <div class="err-actions">
+          <a class="btn btn-primary" href="/">Back to Homepage</a>
+          <a class="btn btn-ghost" href="/machines.html">Explore Products</a>
+        </div>
+      </div>
+
+      <div class="err-meta">
+        <div class="err-meta-item">
+          <span>Status</span>
+          <strong>404 Not Found</strong>
+        </div>
+        <div class="err-meta-item">
+          <span>Catalog</span>
+          <strong>Active &amp; Online</strong>
+        </div>
+        <div class="err-meta-item">
+          <span>Direct Desk</span>
+          <strong>+92 310 2261760</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="err-footer">
+  <div class="container err-footer-inner">
+    <span>&copy; 2026 SM Brand Packaging Solutions. All rights reserved.</span>
+    <span>Industrial Packaging Systems</span>
+  </div>
+</footer>
+</body>
+</html>

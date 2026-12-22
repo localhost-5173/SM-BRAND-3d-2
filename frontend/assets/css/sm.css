@@ -554,6 +554,21 @@ input:focus-visible {
   color: var(--muted);
 }
 
+/* Hero trust points: four in one row on wide screens, tidy 2x2 in between */
+.hero .checks {
+  gap: 10px 14px;
+}
+
+.hero .checks span {
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  .hero .checks span {
+    flex: 0 0 calc(50% - 7px);
+  }
+}
+
 /* 3D Visual Frame: 18px radius, no glow, no shadow */
 .hero-visual {
   position: relative;

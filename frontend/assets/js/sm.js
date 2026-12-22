@@ -797,7 +797,7 @@
       } else {
         rec = bud === 'low'
           ? { slug: 'sm450', n: 'SM-450 Eco Semi-Auto', note: 'Budget me behtareen machine. Fast carton strapping with easy operation.' }
-          : { slug: 'sm601', n: 'SM-601 Pro Semi-Auto', note: '200–1200 cartons/day ke liye Pakistan ka #1 best-seller. 1 year warranty + free installation.' };
+          : { slug: 'sm601', n: 'SM-601 Pro Semi-Auto', note: '200–1200 cartons/day ke liye Pakistan ka #1 best-seller.' };
       }
 
       if (what === 'Bricks / Tiles' && vol !== 'low') {
@@ -1030,7 +1030,7 @@
           if (!win || win.closed || typeof win.closed === 'undefined') {
             note.innerHTML = '✓ Quote request logged. Popup window was blocked — <a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline;font-weight:700">Click here to open WhatsApp</a>.';
           } else {
-            note.innerHTML = '✓ Done! WhatsApp window opened — send the prefilled message to receive your instant PDF quote. (<a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Re-open chat</a>)';
+            note.innerHTML = '✓ Done! WhatsApp window opened — send the prefilled message to receive your PDF quote. (<a href="' + SM.esc(waUrl) + '" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Re-open chat</a>)';
           }
           note.classList.add('show');
         }
